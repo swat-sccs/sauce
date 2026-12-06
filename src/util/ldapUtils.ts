@@ -75,20 +75,50 @@ export const searchAsyncMultiple = async (
   });
 };
 
+// Write operations need the admin DN. They run on a short-lived connection of their own so that
+// binding as admin never changes the identity of the shared search client (which would otherwise
+// stay bound as admin and return attributes like userPassword to every later search).
+const withAdminClient = async <T>(
+  bindDn: string,
+  bindSecret: string,
+  action: (client: ldap.Client) => Promise<T>,
+): Promise<T> => {
+  const client = ldap.createClient({ url: process.env.LDAP_URL });
+  client.on('error', (err) => {
+    logger.error(`LDAP admin client error: ${err}`);
+  });
+
+  try {
+    await new Promise<void>((resolve, reject) => {
+      client.bind(bindDn, bindSecret, (err) => {
+        if (err) {
+          logger.error(`LDAP bind error: ${err}`);
+          reject(err);
+        } else {
+          resolve();
+        }
+      });
+    });
+
+    return await action(client);
+  } finally {
+    client.unbind(() => undefined);
+  }
+};
+
 export const modifyLdap = async (
-  ldapClient: ldap.Client,
+  _ldapClient: ldap.Client, // unused; kept so callers don't change
   name: string,
   change: ldap.Change,
   bindDn: string = process.env.LDAP_BIND_DN,
   bindSecret: string = process.env.LDAP_BIND_SECRET,
 ) => {
-  return new Promise<void>((resolve, reject) => {
-    ldapClient.bind(bindDn, bindSecret, (err) => {
-      if (err) {
-        logger.error(`LDAP bind error: ${err}`);
-        reject(err);
-      } else {
-        ldapClient.modify(name, change, (err) => {
+  return withAdminClient(
+    bindDn,
+    bindSecret,
+    (client) =>
+      new Promise<void>((resolve, reject) => {
+        client.modify(name, change, (err) => {
           if (err) {
             logger.error(`LDAP modify error: ${err}`);
             reject(err);
@@ -96,33 +126,30 @@ export const modifyLdap = async (
             resolve();
           }
         });
-      }
-    });
-  });
+      }),
+  );
 };
 
 export const addLdap = async (
-  ldapClient: ldap.Client,
+  _ldapClient: ldap.Client, // unused; kept so callers don't change
   name: string,
   entry: object,
   bindDn: string = process.env.LDAP_BIND_DN,
   bindSecret: string = process.env.LDAP_BIND_SECRET,
 ) => {
-  return new Promise<void>((resolve, reject) => {
-    ldapClient.bind(bindDn, bindSecret, (err) => {
-      if (err) {
-        logger.error(`LDAP bind error: ${err}`);
-        reject(err);
-      } else {
-        ldapClient.add(name, entry, (err) => {
+  return withAdminClient(
+    bindDn,
+    bindSecret,
+    (client) =>
+      new Promise<void>((resolve, reject) => {
+        client.add(name, entry, (err) => {
           if (err) {
-            logger.error(`LDAP modify error: ${err}`);
+            logger.error(`LDAP add error: ${err}`);
             reject(err);
           } else {
             resolve();
           }
         });
-      }
-    });
-  });
+      }),
+  );
 };
