@@ -26,7 +26,7 @@ export const listMailingLists = async (): Promise<any[]> => {
 };
 
 export const getMailingList = async (name: string): Promise<any> => {
-  const response = await api.get(`/lists/${name}.sccs.swarthmore.edu`);
+  const response = await api.get(`/lists/${encodeURIComponent(name)}.sccs.swarthmore.edu`);
 
   if (response.status === 404) {
     logger.debug(`Mailing list ${name} not found`);

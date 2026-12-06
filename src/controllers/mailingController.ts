@@ -8,6 +8,10 @@ import { sendTaskNotification } from '../util/emailUtils';
 import { searchAsyncUid } from '../util/ldapUtils';
 import { logger } from '../util/logging';
 
+// must start with a letter or number; the hyphen is escaped so the pattern also works as an HTML
+// `pattern` attribute (which browsers compile with the `v` flag)
+export const MAILING_LIST_NAME_REGEX = /^[a-z0-9][a-z0-9_\-]{0,63}$/;
+
 // from Ibis's aliases.d file
 const RESERVED_MAIL_ADDRS = [
   'staff',
@@ -42,6 +46,11 @@ export class CreateMailingListReq {
 
 export const isMailingListNameAvailable = async (name: string): Promise<boolean> => {
   logger.debug(`Checking if mailing list ${name} exists`);
+
+  if (!MAILING_LIST_NAME_REGEX.test(name)) {
+    logger.debug(`${name} is not a valid list name`);
+    return false;
+  }
 
   // go through various possible places, checking the fastest ones first
   if (RESERVED_MAIL_ADDRS.includes(name)) {
