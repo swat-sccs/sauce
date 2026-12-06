@@ -56,10 +56,13 @@ const sendDiscordMessage = async (data, id) => {
   const host = process.env.RABBITMQ_HOST;
   const externalURL = process.env.EXTERNAL_ADDRESS;
   if (!user || !passwd || !host) {
-    throw new Error('Missing RabbitMQ environment variables');
+    // this runs un-awaited after the request is saved, so throwing here would be an unhandled
+    // rejection that crashes the server
+    logger.warn('RabbitMQ is not configured; not sending Discord notification');
+    return;
   }
 
-  const url = `amqp://${user}:${passwd}@${host}`;
+  const url = `amqp://${encodeURIComponent(user)}:${encodeURIComponent(passwd)}@${host}`;
   try {
     const connection = await amqp.connect(url);
     const channel = await connection.createChannel();
@@ -85,7 +88,7 @@ const sendDiscordMessage = async (data, id) => {
     await channel.close();
     await connection.close();
   } catch (error) {
-    console.error('Error sending message:', error);
+    logger.error('Error sending Discord notification:', error);
   }
 };
 
