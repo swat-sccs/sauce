@@ -89,6 +89,8 @@ const initExpress = (): void => {
       cookie: {
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
+        // defense in depth against CSRF: don't send the session cookie on cross-site POSTs
+        sameSite: 'lax',
         maxAge: 14 * 24 * 3600 * 1000, // 14 days
         // MongoStore also expires sessions after two weeks of inactivity
       },
