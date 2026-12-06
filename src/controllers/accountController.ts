@@ -178,8 +178,8 @@ export class PasswordResetCredentials {
 /**
  */
 export class PasswordResetRequestParams extends PasswordResetCredentials {
-  // we'll properly validate it later
-  @jf.string().required()
+  // we'll properly validate it later; the length cap keeps zxcvbn/argon2 from chewing on huge input
+  @jf.string().max(256).required()
   password: string;
 }
 
@@ -201,6 +201,14 @@ export const verifyPasswordReset = async (
     throw new HttpException(400, {
       ...invalidProps,
       message: `Password reset ID ${creds.id} did not match any request`,
+    });
+  }
+
+  // MongoDB's TTL monitor only deletes expired documents about once a minute, so check explicitly
+  if (!resetRequest.timestamp || resetRequest.timestamp.getTime() <= Date.now()) {
+    throw new HttpException(400, {
+      ...invalidProps,
+      message: `Password reset ID ${creds.id} has expired`,
     });
   }
 
@@ -244,11 +252,12 @@ export const doPasswordReset = async (params: PasswordResetRequestParams) => {
     }),
   );
 
+  // invalidate this link and any other outstanding reset links for the account
+  await PasswordResetRequestModel.deleteMany({ user: resetRequest.user });
+
   // spin off an async function here to do the slow stuff
   (async () => {
     try {
-      await PasswordResetRequestModel.findByIdAndDelete(resetRequest._id);
-
       if (!resetRequest.suppressEmail) {
         /* 
         We send the email to their primary email, but if that's not their Swarthmore email we

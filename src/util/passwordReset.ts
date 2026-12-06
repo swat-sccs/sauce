@@ -18,6 +18,9 @@ export const createPasswordResetRequest = async (
   const expireDate = new Date();
   expireDate.setHours(expireDate.getHours() + expireHours);
 
+  // only the most recent link for an account is valid
+  await PasswordResetRequestModel.deleteMany({ user: uid });
+
   await new PasswordResetRequestModel({
     _id: resetId,
     key: await argon2.hash(resetKey, { raw: false }),
