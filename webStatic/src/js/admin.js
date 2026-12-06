@@ -40,12 +40,15 @@ function refreshTaskTimestamp() {
 }
 
 window.deleteMessage = async function (id) {
-  await fetch(`/admin/deleteMessage/${id}`, {
+  const res = await fetch(`/admin/deleteMessage/${encodeURIComponent(id)}`, {
     method: 'post',
     headers: {
       'CSRF-Token': csrfToken,
-    }
+    },
   });
+  if (!res.ok) {
+    alert(`Couldn't delete message: ${res.status} ${res.statusText}`);
+  }
 
   // eslint-disable-next-line new-cap
   $('#messageTable').DataTable().ajax.reload();
@@ -55,16 +58,34 @@ window.submitMessage = async function () {
   const startDate = document.getElementById('messageStartDate');
   const endDate = document.getElementById('messageEndDate');
   const messageArea = document.getElementById('messageArea');
-  await fetch('/admin/newMessage', {
+
+  const start = new Date(startDate.value);
+  const end = new Date(endDate.value);
+  if (isNaN(start.getTime()) || isNaN(end.getTime()) || !messageArea.value) {
+    alert('Please provide a start date, end date, and message.');
+    return;
+  }
+
+  // datetime-local values are in the browser's timezone; send absolute ISO timestamps so the
+  // result doesn't depend on the server's timezone
+  const res = await fetch('/admin/newMessage', {
     method: 'post',
     headers: {
       'Content-Type': 'application/x-www-form-urlencoded',
       'CSRF-Token': csrfToken,
     },
-    body: new URLSearchParams(
-      `startDate=${startDate.value}&endDate=${endDate.value}&message=${messageArea.value}&tzOffset=${new Date().getTimezoneOffset()}`,
-    ),
+    body: new URLSearchParams({
+      startDate: start.toISOString(),
+      endDate: end.toISOString(),
+      message: messageArea.value,
+      tzOffset: '0',
+    }),
   });
+
+  if (!res.ok) {
+    alert(`Couldn't create message: ${await res.text()}`);
+    return;
+  }
 
   Modal.getOrCreateInstance(document.getElementById('messageModal')).hide();
   startDate.value = '';
