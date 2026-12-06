@@ -1,14 +1,16 @@
 # syntax=docker/dockerfile:1
 
-FROM node:22.10-bookworm
+FROM node:22-bookworm
 
 ENV PORT=7567
 EXPOSE 7567
 
-RUN apt update
-RUN apt install -y curl
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends curl \
+  && rm -rf /var/lib/apt/lists/*
 
-HEALTHCHECK --interval=5s --timeout=30s --start-period=30s --retries=3 CMD [ "curl", "http://127.0.0.1:7567" ]
+# -f so HTTP errors (e.g. a 500 on the homepage) mark the container unhealthy
+HEALTHCHECK --interval=5s --timeout=30s --start-period=30s --retries=3 CMD [ "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:7567" ]
 
 WORKDIR /sauce-app
 
@@ -44,4 +46,4 @@ COPY views/ ./views
 COPY _docs/ ./_docs
 COPY _posts/ ./_posts
 
-CMD node build/src/index.js
+CMD ["node", "build/src/index.js"]

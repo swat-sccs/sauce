@@ -1,0 +1,22 @@
+# Only what the Dockerfile COPYs is needed; keep the build context small and free of local state.
+.git
+**/node_modules
+**/.env
+*.env
+docker-compose.override.yml
+
+# build output (rebuilt inside the image)
+build
+dist
+webStatic/dist
+
+# local data directories created by docker compose
+mongodata
+dev/ldapDb
+dev/ldapConfig
+
+# separate services with their own build contexts / deploys
+browserTests
+user-agent
+mc-agent
+discord-agent
