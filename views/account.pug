@@ -16,9 +16,9 @@ include include/sauce-common
           A link to reset your password has been sent to #{ user.email || user.swatmail }.
         button.btn-close(type='button', data-bs-dismiss='alert', aria-label='Close')
     script#passwordResetFailure(type='text/html')
-      .alert.alert-success.alert-dismissible.fade.show(role='alert')
+      .alert.alert-danger.alert-dismissible.fade.show(role='alert')
         p.mb-0.
-          An unexpected error occured. Please try again later.
+          An unexpected error occurred. Please try again later.
         button.btn-close(type='button', data-bs-dismiss='alert', aria-label='Close')
     script#buttonProcessing(type='text/html')
       span.spinner-border.spinner-border-sm(role='status', aria-hidden='true')
@@ -67,10 +67,13 @@ include include/sauce-common
             input(type='hidden', name='_csrf', value=csrfToken())
             .row
               .col-12
+                label.form-label.visually-hidden(for='email') New account email
                 input#email.form-control.form-control-md(
-                  type='text',
-                  aria-label='input for a new email',
-                  name='email'
+                  type='email',
+                  name='email',
+                  placeholder='you@example.com',
+                  autocomplete='email',
+                  required
                 )
             .row
               .col-auto.mt-3
@@ -229,10 +232,14 @@ include include/sauce-common
             input(type='hidden', name='_csrf', value=csrfToken())
             .row
               .col-12
+                label.form-label.visually-hidden(for='sshKeys') Public key to add
                 input#sshKeys.form-control.form-control-md(
                   type='text',
-                  aria-label='input for another ssh key',
-                  name='keys'
+                  name='keys',
+                  placeholder='ssh-ed25519 AAAA... you@laptop',
+                  autocomplete='off',
+                  spellcheck='false',
+                  required
                 )
             .row
               .col-auto.mt-3
