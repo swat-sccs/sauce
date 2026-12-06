@@ -126,7 +126,7 @@ export const doPasswordResetRequest = async (identifier: string) => {
     logger.debug(`Searching for account associated with ${identifier}`);
     account = await searchAsync(
       ldapClient,
-      ldapEscape.filter`(|(uid=${identifier})(email=${identifier})(email=${identifier}))`,
+      ldapEscape.filter`(|(uid=${identifier})(email=${identifier})(swatmail=${identifier}))`,
     );
 
     if (account) {
@@ -309,7 +309,8 @@ export const isUsernameAvailable = async (username: string): Promise<boolean> =>
 
 export const isEmailAvailable = async (email: string): Promise<boolean> => {
   const [inDatabase, inPending] = await Promise.all([
-    searchAsync(ldapClient, ldapEscape.filter`(email=${email})`),
+    // swatmail is the immutable Swarthmore address; email may have been changed to another one
+    searchAsync(ldapClient, ldapEscape.filter`(|(email=${email})(swatmail=${email}))`),
     TaskModel.exists({ 'data.email': email, status: 'pending' }),
   ]);
 
