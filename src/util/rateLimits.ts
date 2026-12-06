@@ -29,7 +29,15 @@ const postRateLimiter = new RateLimiterMemory({
   duration: 3600,
 });
 
+// static assets are cheap to serve and a single page view fetches several of them, so counting
+// them would make ordinary browsing trip the per-second limit
+const isStaticAsset = (path: string): boolean =>
+  path.startsWith('/static/') || path.startsWith('/dist/') || path === '/favicon.ico';
+
 export const limitRequestRate: RequestHandler = catchErrors(async (req, res, next) => {
+  if (isStaticAsset(req.path)) {
+    return next();
+  }
   try {
     // don't ratelimit login because it breaks integration tests and it has its own ratelimiters
     if (req.path !== '/login') {
