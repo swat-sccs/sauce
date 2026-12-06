@@ -10,6 +10,11 @@ This process generally needs to be started with root access, which can make thin
 weird. `sudo npm start` won't work for unclear reasons (you'll just end up running without root
 permissions). Instead, you'll need to do `npm run build` then `sudo node build/src/index.js`.
 
+Although the agent runs as root, every read or write inside a user's home directory (`.forward`,
+`.ssh/authorized_keys`) is performed by a child process running with that user's uid/gid (taken from
+the owner of their home directory). This prevents a user from symlinking those files to, say,
+`/etc/shadow` or `/root/.ssh/authorized_keys` and having the agent read or write them as root.
+
 ## API
 
 The service exposes a simple HTTP API for performing tasks on the host.
