@@ -41,8 +41,26 @@ const getParents = (docFile: string): DocumentOrIndex[] => {
   }
 };
 
+const DOCS_ROOT = path.resolve(process.env.DOCS_DIR || '_docs/');
+
+/**
+ * Resolves a request path to a location inside the docs folder, or null if it would escape it
+ * (e.g. `/docs/../../etc/foo`; Express doesn't normalize `..` segments in `req.path`).
+ */
+const resolveDocsPath = (docFile: string): string | null => {
+  const resolved = path.resolve(DOCS_ROOT, docFile.replace(/^\/+/, '').replace(/\/+$/, ''));
+  if (resolved !== DOCS_ROOT && !resolved.startsWith(DOCS_ROOT + path.sep)) {
+    return null;
+  }
+  return resolved;
+};
+
 export const getDocsData = (docFile: string, recurse = true): DocumentOrIndex => {
-  const dirPath = path.join('_docs/', docFile.replace(/^\//, '').replace(/\/$/, ''));
+  const dirPath = resolveDocsPath(docFile);
+  if (!dirPath) {
+    logger.warn(`Rejected docs path outside docs folder: ${docFile}`);
+    return null;
+  }
   const filePath = dirPath + '.md';
 
   logger.debug(`Looking for docs file at ${filePath}`);
@@ -61,7 +79,7 @@ export const getDocsData = (docFile: string, recurse = true): DocumentOrIndex =>
 
     return fileData;
   } else {
-    if (fs.existsSync(dirPath) && fs.lstatSync(dirPath).isDirectory) {
+    if (fs.existsSync(dirPath) && fs.lstatSync(dirPath).isDirectory()) {
       const indexPath = path.join(dirPath, 'index.md');
       logger.debug(`Looking for ${indexPath}`);
       if (fs.existsSync(indexPath)) {
