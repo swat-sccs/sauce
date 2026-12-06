@@ -4,6 +4,8 @@ import { nanoid } from 'nanoid';
 import { PasswordResetRequestModel } from '../integration/models';
 import { logger } from './logging';
 
+const USERNAME_REGEX = /^[a-z][-a-z0-9]*$/;
+
 export const createPasswordResetRequest = async (
   uid: string,
   expireHours = 1,
