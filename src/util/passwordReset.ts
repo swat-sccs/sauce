@@ -4,8 +4,6 @@ import { nanoid } from 'nanoid';
 import { PasswordResetRequestModel } from '../integration/models';
 import { logger } from './logging';
 
-const USERNAME_REGEX = /^[a-z][-a-z0-9]*$/;
-
 export const createPasswordResetRequest = async (
   uid: string,
   expireHours = 1,
@@ -17,6 +15,9 @@ export const createPasswordResetRequest = async (
 
   const expireDate = new Date();
   expireDate.setHours(expireDate.getHours() + expireHours);
+
+  // only the most recent link for an account is valid
+  await PasswordResetRequestModel.deleteMany({ user: uid });
 
   await new PasswordResetRequestModel({
     _id: resetId,
