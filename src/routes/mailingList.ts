@@ -1,12 +1,12 @@
 import { Router } from 'express';
 
 import * as controller from '../controllers/mailingController';
+import { MAILING_LIST_NAME_REGEX as NAME_REGEX } from '../controllers/mailingController';
 import { HttpException } from '../error/httpException';
 import { catchErrors } from '../util/asyncCatch';
 import { isLoggedIn } from '../util/authUtils';
 import { logger } from '../util/logging';
 
-const NAME_REGEX = /[a-z0-9][a-z0-9-_]*/;
 // eslint-disable-next-line new-cap
 export const mailingRouter = Router();
 
@@ -24,7 +24,7 @@ mailingRouter.post(
   catchErrors(async (req, res, next) => {
     const name = req.body['name'];
 
-    if (!name || !NAME_REGEX.test(name)) {
+    if (typeof name !== 'string' || !NAME_REGEX.test(name)) {
       logger.warn(`Invalid list name ${name}`);
       throw new HttpException(400, { message: `Invalid list name` });
     }

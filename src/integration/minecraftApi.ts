@@ -43,8 +43,22 @@ const api = axios.create({
   validateStatus: (status) => true, // we'll handle errors ourselves
 });
 
+// Minecraft usernames are 3-16 characters of letters, digits and underscores (some legacy accounts
+// are shorter); UUIDs may be given with or without dashes
+const MC_USERNAME_REGEX = /^[A-Za-z0-9_]{1,16}$/;
+const MC_UUID_REGEX =
+  /^[0-9a-fA-F]{8}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{12}$/;
+
 export const getMinecraftUser = async (usernameOrUuid: string): Promise<MinecraftUser | null> => {
-  const response = await api.get(usernameOrUuid);
+  if (
+    typeof usernameOrUuid !== 'string' ||
+    !(MC_USERNAME_REGEX.test(usernameOrUuid) || MC_UUID_REGEX.test(usernameOrUuid))
+  ) {
+    logger.debug(`${usernameOrUuid} is not a valid Minecraft username or UUID`);
+    return null;
+  }
+
+  const response = await api.get(encodeURIComponent(usernameOrUuid));
 
   if (response.status === 404) {
     logger.debug(`Minecraft user ${usernameOrUuid} not found`);

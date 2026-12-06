@@ -35,13 +35,13 @@ function doFormSubmit() {
     createButton.innerHTML = createLoading.innerHTML;
     const formData = new FormData();
     formData.append('name', nameInput.value);
-    fetch('lists/create', {
+    fetch('/lists/create', {
       method: 'post',
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded',
         'CSRF-Token': csrfToken,
       },
-      body: new URLSearchParams(`name=${nameInput.value}`),
+      body: new URLSearchParams({ name: nameInput.value }),
     })
       .then((response) => response.json())
       .then((json) => {

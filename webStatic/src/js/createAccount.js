@@ -8,13 +8,13 @@ window.bootstrap = bootstrap;
   'use strict';
 
   async function fetchUsernameResult(username) {
-    return await fetch('/account/username-ok/' + username).then(async function (res) {
+    return await fetch('/account/username-ok/' + encodeURIComponent(username)).then(async function (res) {
       return (await res.text()) == 'true';
     });
   }
 
   async function fetchEmailResult(email) {
-    return await fetch('/account/email-ok/' + email).then(async function (res) {
+    return await fetch('/account/email-ok/' + encodeURIComponent(email)).then(async function (res) {
       return (await res.text()) == 'true';
     });
   }

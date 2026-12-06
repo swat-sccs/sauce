@@ -37,7 +37,7 @@ export class CreateAccountReq {
   @jf
     .string()
     .email()
-    .regex(/.+@swarthmore\.edu/, 'Swarthmore email address')
+    .regex(/^[^@\s]+@swarthmore\.edu$/, 'Swarthmore email address')
     .required()
   email: string;
 
