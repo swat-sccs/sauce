@@ -17,7 +17,7 @@
     "rate-limiter-flexible": "^4.0.1",
     "reflect-metadata": "^0.2.2",
     "tslog": "^4.9.2",
-    "uuid": "^9.0.1"
+    "uuid": "^11.1.1"
   },
   "devDependencies": {
     "@types/express": "^4.17.21",

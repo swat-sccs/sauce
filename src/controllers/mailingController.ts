@@ -1,5 +1,4 @@
 import * as jf from 'joiful';
-import { v4 as uuidv4 } from 'uuid';
 
 import { ldapClient } from '../integration/ldap';
 import { getMailingList } from '../integration/mailman';
@@ -7,6 +6,7 @@ import { TaskModel } from '../integration/models';
 import { sendTaskNotification } from '../util/emailUtils';
 import { searchAsyncUid } from '../util/ldapUtils';
 import { logger } from '../util/logging';
+import { uuidv4 } from '../util/uuid';
 
 // must start with a letter or number; the hyphen is escaped so the pattern also works as an HTML
 // `pattern` attribute (which browsers compile with the `v` flag)

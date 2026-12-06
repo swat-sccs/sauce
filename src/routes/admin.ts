@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import * as jf from 'joiful';
 import { URLSearchParams } from 'url';
-import { validate } from 'uuid';
+import { validate } from '../util/uuid';
 
 import * as controller from '../controllers/adminController';
 import * as dtUserSearchController from '../controllers/dtUserSearchController';
