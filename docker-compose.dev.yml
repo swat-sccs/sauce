@@ -26,9 +26,10 @@ services:
       SESSION_SECRET: "spooky secret"
       PORT: 7567
       SMTP_CONN: "smtp://mail:1025/"
+      # must match the credentials in discord-agent/.env (used by the rabbitmq service)
       RABBITMQ_HOST: "rabbitmq"
-      RABBITMQ_DEFAULT_USER: "root"
-      RABBITMQ_DEFAULT_PASS: "td5TxC8S8^!Z"
+      RABBITMQ_DEFAULT_USER: "sauce"
+      RABBITMQ_DEFAULT_PASS: "dev-password"
     restart: "no"
     networks: 
       - internal
