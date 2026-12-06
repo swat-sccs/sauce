@@ -3,7 +3,6 @@ import 'reflect-metadata'; // needed for joiful to work
 
 import MongoStore from 'connect-mongo';
 import cors from 'cors';
-import csrf from 'csurf';
 import express from 'express';
 import session from 'express-session';
 import expressStaticGzip from 'express-static-gzip';
@@ -26,6 +25,7 @@ import { loginRouter } from './routes/login';
 import { mailingRouter } from './routes/mailingList';
 import { minecraftRouter } from './routes/minecraft';
 import { getUserInfo } from './util/authUtils';
+import { csrfProtection } from './util/csrf';
 import { doRequestId, logger, logRequest } from './util/logging';
 import { limitRequestRate } from './util/rateLimits';
 
@@ -122,10 +122,7 @@ const initExpress = (): void => {
   });
 
   // don't do CSRF on the login path, so we don't have to make and store CSRF tokens for non-authed
-  // users; this is ugly because csrf doesn't give an "ignore" option
-  // see https://github.com/expressjs/csurf/issues/64
-  const csrfHandler = csrf();
-
+  // users
   app.use((req, res, next) => {
     if (
       req.user &&
@@ -133,7 +130,7 @@ const initExpress = (): void => {
       req.path !== '/account/reset' &&
       req.path !== '/account/forgot'
     ) {
-      return csrfHandler(req, res, next);
+      return csrfProtection(req, res, next);
     } else {
       return next();
     }
