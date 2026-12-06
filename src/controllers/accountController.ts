@@ -15,7 +15,7 @@ import { generateEmail } from '../util/emailTemplates';
 import { sendTaskNotification } from '../util/emailUtils';
 import { modifyLdap, searchAsync, searchAsyncUid } from '../util/ldapUtils';
 import { logger } from '../util/logging';
-import { createPasswordResetRequest } from '../util/passwordReset';
+import { ARGON2_OPTIONS, createPasswordResetRequest } from '../util/passwordReset';
 import { testPassword } from '../util/passwordStrength';
 import amqp from 'amqplib';
 
@@ -242,7 +242,7 @@ export const doPasswordReset = async (params: PasswordResetRequestParams) => {
 
   logger.debug(`Resetting password for ${resetRequest.user}`);
 
-  const hash = await argon2.hash(params.password, { raw: false });
+  const hash = await argon2.hash(params.password, ARGON2_OPTIONS);
 
   await modifyLdap(
     ldapClient,

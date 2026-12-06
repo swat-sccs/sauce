@@ -10,7 +10,7 @@ import { createLocalUser } from '../integration/localAgent';
 import { generateEmail } from '../util/emailTemplates';
 import { addLdap, searchAsyncMultiple } from '../util/ldapUtils';
 import { logger } from '../util/logging';
-import { createPasswordResetRequest } from '../util/passwordReset';
+import { ARGON2_OPTIONS, createPasswordResetRequest } from '../util/passwordReset';
 
 export interface CreateAccountData {
   username: string;
@@ -45,7 +45,7 @@ export const createAccount = async (data: any) => {
     const newUid = uids[uids.length - 1] + 1;
 
     // set a random unguessable password
-    const pw = await argon2.hash(nanoid(), { raw: false });
+    const pw = await argon2.hash(nanoid(), ARGON2_OPTIONS);
 
     const ldapAttrs = {
       objectClass: ['account', 'posixAccount', 'shadowAccount'],
