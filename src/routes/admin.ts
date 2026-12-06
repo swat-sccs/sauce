@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import * as jf from 'joiful';
 import { URLSearchParams } from 'url';
+import { validate } from '../util/uuid';
 
 import * as controller from '../controllers/adminController';
 import * as dtUserSearchController from '../controllers/dtUserSearchController';
@@ -8,7 +9,6 @@ import { HttpException } from '../error/httpException';
 import { catchErrors } from '../util/asyncCatch';
 import { isAdmin, isDiscordAgent } from '../util/authUtils';
 import { logger } from '../util/logging';
-import { isUuid } from '../util/uuid';
 import { groupParamsByKey } from '../util/paramUtils';
 
 const router = Router(); // eslint-disable-line new-cap
@@ -196,7 +196,7 @@ router.post(
   '/deleteMessage/:message',
   isAdmin,
   catchErrors(async (req: any, res, next) => {
-    if (!isUuid(req.params.message)) {
+    if (!validate(req.params.message)) {
       return res.sendStatus(400);
     }
 
