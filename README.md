@@ -54,6 +54,21 @@ be running somewhere on the system (see READMEs in `user-agent/` and `mc-agent/`
 docker-compose up
 ```
 
+### Production deploy (Docker Swarm)
+
+`bin/deploy.sh` builds the `sauce-img` and `sauce_bot` images locally, deploys the stack as `sauce`,
+and force-updates `sauce_sauce` and `sauce_sauce_bot` so the rebuilt images are used. Run it on the
+swarm manager from the repository checkout. The images are not pushed to a registry, so services
+built from them must run on the node that built them (`sauce_bot` is constrained to
+`node.role == manager` for this reason).
+
+Besides `docker-compose.override.yml`, the Discord agent and RabbitMQ read `discord-agent/.env`
+(see `discord-agent/.env.example`). The RabbitMQ credentials there must match the `RABBITMQ_*`
+values given to the `sauce` service.
+
+If SAUCE sits behind a reverse proxy or the swarm ingress, set `TRUST_PROXY` so rate limiting sees
+real client IPs instead of the proxy's address.
+
 ### Local Development
 
 This is _not recommended_ as it requires spinning up your own instance of Mongo, LDAP, the agents,
