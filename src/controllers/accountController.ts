@@ -4,7 +4,6 @@ import * as jf from 'joiful';
 import ldapEscape from 'ldap-escape';
 import { Change } from 'ldapjs';
 import nodemailer from 'nodemailer';
-import { v4 as uuidv4 } from 'uuid';
 
 import { HttpException } from '../error/httpException';
 import { mailTransporter } from '../integration/email';
@@ -15,6 +14,7 @@ import { generateEmail } from '../util/emailTemplates';
 import { sendTaskNotification } from '../util/emailUtils';
 import { modifyLdap, searchAsync, searchAsyncUid } from '../util/ldapUtils';
 import { logger } from '../util/logging';
+import { uuidv4 } from '../util/uuid';
 import { ARGON2_OPTIONS, createPasswordResetRequest } from '../util/passwordReset';
 import { testPassword } from '../util/passwordStrength';
 import amqp from 'amqplib';
