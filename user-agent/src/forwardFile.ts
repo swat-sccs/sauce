@@ -1,9 +1,14 @@
 import { Router } from 'express';
-import { existsSync, readFileSync, writeFileSync } from 'fs';
 import * as jf from 'joiful';
-import path from 'path';
 
-import { catchErrors, LocalUser, logger } from './util';
+import {
+  catchErrors,
+  getHomeOwner,
+  LocalUser,
+  logger,
+  readFileAsUser,
+  replaceFileAsUser,
+} from './util';
 
 const router = Router(); // eslint-disable-line new-cap
 
@@ -18,13 +23,14 @@ forwardingRouter.get(
       return res.status(400).send(error.message);
     }
 
-    const file = `/home/${value.classYear}/${value.username}/.forward`;
+    const homeDir = `/home/${value.classYear}/${value.username}`;
+    const owner = getHomeOwner(homeDir);
 
-    if (existsSync(file)) {
-      res.send(readFileSync(file).toString());
-    } else {
-      res.send('');
+    if (!owner) {
+      return res.send('');
     }
+
+    res.send(readFileAsUser(owner, `${homeDir}/.forward`));
   }),
 );
 
@@ -42,11 +48,17 @@ forwardingRouter.post(
       return res.status(400).send('Body must have type text/plain');
     }
 
-    const file = `/home/${value.classYear}/${value.username}/.forward`;
+    const homeDir = `/home/${value.classYear}/${value.username}`;
+    const owner = getHomeOwner(homeDir);
 
-    if (existsSync(path.dirname(file))) {
+    if (owner) {
+      const file = `${homeDir}/.forward`;
       logger.info(`Replacing contents of forward file at ${file}`);
-      writeFileSync(file, req.body.toString());
+      try {
+        replaceFileAsUser(owner, file, req.body.toString());
+      } catch (e) {
+        throw new Error(`Error writing ${file}: ${e.stderr?.toString()?.trimEnd()}`);
+      }
       res.sendStatus(200);
     } else {
       logger.warn(`User ${value.username} (class: ${value.classYear}) does not exist`);

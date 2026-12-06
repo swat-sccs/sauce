@@ -1,9 +1,15 @@
 import { Router } from 'express';
-import { existsSync, readFileSync, writeFileSync, appendFileSync, chownSync, mkdirSync } from 'fs';
-import { execFileSync } from 'child_process';
 import * as jf from 'joiful';
 
-import { catchErrors, LocalUser, logger } from './util';
+import {
+  catchErrors,
+  getHomeOwner,
+  LocalUser,
+  logger,
+  readFileAsUser,
+  replaceFileAsUser,
+  runAsUser,
+} from './util';
 
 const router = Router(); // eslint-disable-line new-cap
 
@@ -14,18 +20,18 @@ sshRouter.get(
   catchErrors((req, res, next) => {
     const { error, value } = jf.validateAsClass(req.params, LocalUser);
     if (error) {
-      logger.warn(`GET forwardFile validation error: ${error.message}`);
+      logger.warn(`GET sshFile validation error: ${error.message}`);
       return res.status(400).send(error.message);
     }
 
-    const sshDir = `/home/${value.classYear}/${value.username}/.ssh`;
-    const file = `${sshDir}/authorized_keys`;
+    const homeDir = `/home/${value.classYear}/${value.username}`;
+    const owner = getHomeOwner(homeDir);
 
-    if (existsSync(file)) {
-      res.send(readFileSync(file).toString());
-    } else {
-      res.send('');
+    if (!owner) {
+      return res.send('');
     }
+
+    res.send(readFileAsUser(owner, `${homeDir}/.ssh/authorized_keys`));
   }),
 );
 
@@ -43,42 +49,32 @@ sshRouter.post(
       return res.status(400).send('Body must have type text/plain');
     }
 
-    const userDir = `/home/${value.classYear}/${value.username}`;
-    const file = `${userDir}/.ssh/authorized_keys`;
+    const homeDir = `/home/${value.classYear}/${value.username}`;
+    const owner = getHomeOwner(homeDir);
 
-    if (existsSync(userDir)) {
-      let exists = true;
-      if(!existsSync(`${userDir}/.ssh`)) {
-        mkdirSync(`${userDir}/.ssh`, {mode: 0o700});
-        exists = false;
-      }
-      if (!existsSync(file)) {
-        writeFileSync(file, '', {mode: 0o644});
-        const entry = execFileSync('/usr/bin/ldapsearch', ['-x', `(uid=${value.username})`]).toString();
-        const uid = parseInt(entry.match(/uidNumber: \d+$/gim)[0].split(' ')[1]);
-        const gid = parseInt(entry.match(/gidNumber: \d+$/gim)[0].split(' ')[1]);
-        if (!(uid && gid)) {
-          logger.warn(`Id of user ${value.username} (class: ${value.classYear}) could not be determined`);
-          return res
-            .status(400)
-            .send(`Id of user ${value.username} (class: ${value.classYear}) could not be determined`);
-        }
-
-        // chown file and only chown dir if created
-        chownSync(`${userDir}/.ssh/authorized_keys`, uid, gid);
-        if (!exists)
-          chownSync(`${userDir}/.ssh`, uid, gid);
-
-      }
-
-      logger.info(`Replacing contents of authorized_keys file at ${file}`);
-      appendFileSync(file, req.body.toString());
-      res.sendStatus(200);
-    } else {
+    if (!owner) {
       logger.warn(`User ${value.username} (class: ${value.classYear}) does not exist`);
       return res
         .status(400)
         .send(`User ${value.username} (class: ${value.classYear}) does not exist`);
     }
+
+    const sshDir = `${homeDir}/.ssh`;
+    const file = `${sshDir}/authorized_keys`;
+
+    // everything below runs as the user, so files are created with the right ownership and we
+    // can't be tricked into following symlinks to files the user couldn't write themselves
+    try {
+      runAsUser(owner, '/bin/mkdir', ['-p', '-m', '700', '--', sshDir]);
+      const existing = readFileAsUser(owner, file);
+      const separator = existing === '' || existing.endsWith('\n') ? '' : '\n';
+
+      logger.info(`Appending to authorized_keys file at ${file}`);
+      replaceFileAsUser(owner, file, existing + separator + req.body.toString(), '077');
+    } catch (e) {
+      throw new Error(`Error updating ${file}: ${e.stderr?.toString()?.trimEnd()}`);
+    }
+
+    res.sendStatus(200);
   }),
 );
