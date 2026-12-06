@@ -113,7 +113,9 @@ include include/sauce-common
             data-bs-target='#forwardingHelpModal'
           ) What's this?
 
-          if forwardFileText
+          if forwardFileText === null
+            p.text-danger We couldn't load your .forward file right now. Try again later.
+          else if forwardFileText
             p Your .forward file (at #[code #{ user.homeDirectory }/.forward]) contains the following:
             .card.mb-3(style='width: 100%')
               .card-body
@@ -209,7 +211,9 @@ include include/sauce-common
             data-bs-target='#sshHelpModal'
           ) What's this?
 
-          if sshFileText
+          if sshFileText === null
+            p.text-danger We couldn't load your authorized_keys file right now. Try again later.
+          else if sshFileText
             p Your authorized_keys file (at #[code #{ user.homeDirectory }/.ssh/authorized_keys]) contains the following:
             .card.mb-3(style='width: 100%')
               .card-body

@@ -10,6 +10,22 @@ import { logger } from '../util/logging';
 
 export const router = Router(); // eslint-disable-line new-cap
 
+// waits for an account change to finish so failures are reported to the user (and don't surface
+// as unhandled promise rejections, which crash the server)
+const applyAccountChange = async (change: Promise<void>, what: string): Promise<void> => {
+  try {
+    await change;
+  } catch (err) {
+    logger.error(`Error updating ${what}`, err);
+    throw new HttpException(502, {
+      message: `Error updating ${what}`,
+      friendlyMessage:
+        `We couldn't update ${what} right now. Please try again later, or ` +
+        '<a href="mailto:staff@sccs.swarthmore.edu">contact us</a> if the problem persists.',
+    });
+  }
+};
+
 router.get(
   '/create',
   catchErrors((req, res, next) => {
@@ -121,10 +137,23 @@ router.get(
   '/',
   isLoggedIn,
   catchErrors(async (req: any, res, next) => {
+    // the account page is also where people change their password, so don't let an unreachable
+    // user agent take the whole page down
+    const loadOrNull = (promise: Promise<string>, what: string) =>
+      promise.catch((err) => {
+        logger.error(`Error loading ${what} for ${req.user.uid}`, err);
+        return null;
+      });
+
+    const [forwardFileText, sshFileText] = await Promise.all([
+      loadOrNull(getForwardFile(req.user), '.forward file'),
+      loadOrNull(getSSHFile(req.user), 'authorized_keys file'),
+    ]);
+
     return res.render('account', {
-      forwardFileText: await getForwardFile(req.user),
-      sshFileText: await getSSHFile(req.user),
-      emailAttr: req.user.email
+      forwardFileText,
+      sshFileText,
+      emailAttr: req.user.email,
     });
   }),
 );
@@ -138,7 +167,10 @@ router.post(
       throw new HttpException(400, { message: `Invalid request: ${error.message}` });
     }
 
-    controller.configureEmailForwarding(req.user, value);
+    await applyAccountChange(
+      controller.configureEmailForwarding(req.user, value),
+      'your email forwarding settings',
+    );
 
     res.redirect('/account');
   }),
@@ -153,12 +185,14 @@ router.post(
       throw new HttpException(400, { message: `Invalid request: ${error.message}` });
     }
 
-    controller.configureEmailChange(req.user, value);
+    await applyAccountChange(
+      controller.configureEmailChange(req.user, value),
+      'your account email',
+    );
 
     res.redirect('/account');
   }),
-);  
-
+);
 
 router.post(
   '/configSSH',
@@ -169,7 +203,7 @@ router.post(
       throw new HttpException(400, { message: `Invalid request: ${error.message}` });
     }
 
-    controller.configureSSH(req.user, value);
+    await applyAccountChange(controller.configureSSH(req.user, value), 'your SSH keys');
 
     res.redirect('/account');
   }),
