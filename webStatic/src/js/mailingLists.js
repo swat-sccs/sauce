@@ -63,7 +63,7 @@ function doFormSubmit() {
       .catch((err) => {
         console.error(err);
         nameFeedback.innerHTML = 'An internal error occurred. Please try again later.';
-        createButton.innerHTML = 'Create';
+        createButton.innerHTML = 'Request';
         createButton.disabled = false;
         nameInput.setCustomValidity('err');
         form.classList.add('was-validated');

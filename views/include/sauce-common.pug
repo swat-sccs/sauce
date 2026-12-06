@@ -70,7 +70,7 @@ mixin sauce-container
             ]
           .container-fluid
             a.navbar-brand.mb-0.p-0(href='/')
-              img(src='/static/sccs-nobg.png', height='40px', width='40px')
+              img(src='/static/sccs-nobg.png', height='40', width='40', alt='SCCS home')
             button.navbar-toggler(
               type='button',
               data-bs-toggle='collapse',
@@ -91,6 +91,7 @@ mixin sauce-container
                     if page.children
                       li.nav-item.dropdown
                         a.nav-link.dropdown-toggle(
+                          href='#',
                           id=page.id + 'Dropdown',
                           role='button',
                           data-bs-toggle='dropdown',

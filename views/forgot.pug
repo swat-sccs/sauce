@@ -14,9 +14,16 @@ include include/sauce-common
       | Enter your username or email address. If it matches an account on file, you'll receive
       | an email with your username and a link to reset your password. Or, you can go back to
       | the #[a(href='/login') sign-in page].
-    form#forgotForm.form-forgot.needs-validation(method='post', novalidate)
+    form#forgotForm.form-forgot(method='post')
       .form-group.mb-3
         .form-floating
-          input#idInput.form-control(type='text', name='id', placeholder='Username or email')
+          input#idInput.form-control(
+            type='text',
+            name='id',
+            placeholder='Username or email',
+            autocomplete='username',
+            autocapitalize='none',
+            required
+          )
           label(for='idInput') Username or email
       button.btn.btn-large.btn-primary.mb-3(type='submit') Submit

@@ -14,6 +14,7 @@ document.getElementById('changePasswordButton').addEventListener('click', functi
   const btn = document.getElementById('changePasswordButton');
   const oldInner = btn.innerHTML;
   btn.innerHTML = processing.innerHTML;
+  btn.disabled = true;
   fetch('/account/forgot', {
     method: 'post',
     headers: {
@@ -34,11 +35,13 @@ document.getElementById('changePasswordButton').addEventListener('click', functi
         container.innerHTML = failure.innerHTML;
       }
       btn.innerHTML = oldInner;
+      btn.disabled = false;
     })
     .catch((err) => {
       console.log(err);
       container.innerHTML = failure.innerHTML;
       btn.innerHTML = oldInner;
+      btn.disabled = false;
     });
 });
 

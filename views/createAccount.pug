@@ -10,17 +10,14 @@ include include/sauce-common
   form#createForm.form-signin.needs-validation(action='/account/create', method='post', novalidate)
     .form-group.mb-3
       .form-floating
-        script(type='text/javascript').
-          function validateUsername() {
-            console.log(this);
-          }
         input#usernameInput.form-control(
           type='text',
           pattern='^[a-z][-a-z0-9]*$',
           name='username',
           placeholder='Username',
           aria-describedby='usernameHelp',
-          onchange='validateUsername',
+          autocomplete='username',
+          autocapitalize='none',
           required
         )
         label(for='usernameInput') Username
@@ -37,13 +34,20 @@ include include/sauce-common
           pattern='.+@swarthmore\.edu',
           name='email',
           placeholder='Email',
+          autocomplete='email',
           required
         )
         label(for='emailInput') Swarthmore email
         #emailFeedback.invalid-feedback Please provide a valid @swarthmore.edu email
     .form-group.mb-3
       .form-floating
-        input#nameInput.form-control(type='text', name='name', placeholder='Name', required)
+        input#nameInput.form-control(
+          type='text',
+          name='name',
+          placeholder='Name',
+          autocomplete='name',
+          required
+        )
         label(for='nameInput') Full name
         .invalid-feedback Please provide a valid name
     .form-group.mb-3 

@@ -9,16 +9,29 @@ include include/sauce-common
     input(type='hidden', name='next', value=nextUrl)
     .form-group.mb-3
       .form-floating
-        input#usernameInput.form-control(type='text', name='username', placeholder='Username')
+        input#usernameInput.form-control(
+          type='text',
+          name='username',
+          placeholder='Username',
+          autocomplete='username',
+          autocapitalize='none',
+          required
+        )
         label(for='usernameInput') Username
 
     .form-group.mb-3
       .form-floating
-        input#passwordInput.form-control(type='password', name='password', placeholder='Password')
+        input#passwordInput.form-control(
+          type='password',
+          name='password',
+          placeholder='Password',
+          autocomplete='current-password',
+          required
+        )
         label(for='passwordInput') Password
 
     button.btn.btn-large.btn-primary.mb-3(type='submit') Sign in
     if failMessage
-      p.text-danger= failMessage
+      p.text-danger(role='alert')= failMessage
     p#userPasswordHelp.small
       a(href='/account/forgot') Forgot username or password?
