@@ -50,17 +50,27 @@ services:
     networks:
       - internal
 
+  # Discord agent: posts account requests to Discord with approve/reject buttons.
+  # The image is built locally by bin/deploy.sh and is NOT pushed to a registry, so under
+  # `docker stack deploy` the task must run on the node that built it (the manager running the
+  # deploy). Without this constraint swarm can schedule it on a worker that has no `sauce_bot`
+  # image and the service never starts.
   sauce_bot:
-    #image: registry.sccs.swarthmore.edu/sccs/saunce_bot/sauce_bot:latest
-    image: sauce_bot
+    image: sauce_bot:latest
     build:
       context: discord-agent
       dockerfile: Dockerfile
     restart: unless-stopped
     env_file:
       - discord-agent/.env
+    depends_on:
+      - rabbitmq
     networks:
       - internal
+    deploy:
+      placement:
+        constraints:
+          - node.role == manager
 
 volumes:
   rabbitmq_data:
