@@ -189,6 +189,15 @@ html(lang='en')
       script(type='text/javascript').
         window.tabToJumpTo = '#{tab}';
     if taskData
+      //- task data contains user-submitted values, so escape anything that could end the script
+      //- element or break out of the JS literal
+      -
+        const taskJson = JSON.stringify(taskData)
+          .replace(/</g, '\\u003c')
+          .replace(/>/g, '\\u003e')
+          .replace(/&/g, '\\u0026')
+          .replace(/\u2028/g, '\\u2028')
+          .replace(/\u2029/g, '\\u2029');
       script(type='text/javascript').
-        window.taskToJumpTo = JSON.parse('!{JSON.stringify(taskData)}');
+        window.taskToJumpTo = !{taskJson};
     script(type='text/javascript', src='/dist/js/admin.js')
