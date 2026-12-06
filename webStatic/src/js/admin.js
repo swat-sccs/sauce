@@ -23,6 +23,9 @@ import responsive from 'datatables.net-responsive-bs5';
 
 const DateTime = _DateTime;
 
+// DataTables inserts cell data as HTML, so anything user-controlled must be escaped
+const escapeCell = (data) => (data === null || data === undefined ? '' : escape(String(data)));
+
 const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
 
 function refreshTooltips() {
@@ -74,6 +77,11 @@ window.submitMessage = async function () {
   // eslint-disable-next-line new-cap
   $('#messageTable').DataTable().ajax.reload();
 };
+
+// task rows rendered in the table, keyed by the value of each Review button's data-bs-task-row
+// attribute. Kept in JS rather than embedded in the DOM so user-submitted task data is never parsed
+// as HTML.
+const taskRows = {};
 
 function renderTaskInModal(taskData) {
   // passing data to modals
@@ -150,9 +158,7 @@ function renderTaskInModal(taskData) {
     const btn = event.relatedTarget;
     if (btn) {
       // we're rendering from clicking a "review task" button
-      const taskData = JSON.parse(
-        document.getElementById(btn.getAttribute('data-bs-json-id')).innerHTML,
-      );
+      const taskData = taskRows[btn.getAttribute('data-bs-task-row')];
       document.title = 'SAUCE Admin: task ' + taskData._id;
       window.history.replaceState({}, '', '/admin/tasks/' + taskData._id);
 
@@ -234,15 +240,14 @@ $(document).ready(function () {
         render: function (data, type, row) {
           if (type === 'display') {
             taskTableUid++;
-            return `<button 
-            class="btn btn-primary btn-sm" 
-            type="button" 
-            data-bs-toggle="modal" 
-            data-bs-target="#taskModal" 
-            data-bs-json-id="task-json-${taskTableUid}">Review
-            </button><script id="task-json-${taskTableUid}" type="text/json">${JSON.stringify(
-              row,
-            )}</script>`;
+            taskRows[taskTableUid] = row;
+            return `<button
+            class="btn btn-primary btn-sm"
+            type="button"
+            data-bs-toggle="modal"
+            data-bs-target="#taskModal"
+            data-bs-task-row="${taskTableUid}">Review
+            </button>`;
           } else {
             return '';
           }
@@ -298,7 +303,7 @@ $(document).ready(function () {
         data: 'data',
         render: function (data, type, row) {
           if (type === 'display') {
-            return `<pre class="mb-0">${JSON.stringify(data, null, 2)}</pre>`;
+            return `<pre class="mb-0">${escape(JSON.stringify(data, null, 2))}</pre>`;
           } else if (type === 'filter') {
             // return a word salad of relevant words in the data
             return Object.entries(data)
@@ -355,14 +360,17 @@ $(document).ready(function () {
       {
         data: 'uid',
         defaultContent: '',
+        render: escapeCell,
       },
       {
         data: 'cn',
         defaultContent: '',
+        render: escapeCell,
       },
       {
         data: 'swatmail',
         defaultContent: '',
+        render: escapeCell,
       },
     ],
   });
