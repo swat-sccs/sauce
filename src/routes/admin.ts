@@ -197,7 +197,7 @@ router.post(
   isAdmin,
   catchErrors(async (req: any, res, next) => {
     if (!validate(req.params.message)) {
-      res.sendStatus(400);
+      return res.sendStatus(400);
     }
 
     await controller.deleteStaffMessage(req.params.message);

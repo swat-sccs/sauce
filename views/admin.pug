@@ -91,7 +91,8 @@ html(lang='en')
                     th(scope='col') Email
             +tabPane('messages')
               .mb-2
-                button#newMessageButton.btn.btn-primary(
+                button#openMessageModalButton.btn.btn-primary(
+                  type='button',
                   data-bs-toggle='modal',
                   data-bs-target='#messageModal'
                 ) New Staff Message
@@ -179,7 +180,7 @@ html(lang='en')
               #messageDescription.form-text This text (including any HTML) will be included verbatim on each page.
             .modal-footer
               button.btn.btn-secondary(type='button', data-bs-dismiss='modal') Close
-              button#newMessageButton.btn.btn-primary Create
+              button#newMessageButton.btn.btn-primary(type='submit') Create
     //- defined here so I can access the rendery variables.
     script(type='text/javascript').
       const TASK_DATA_URL = '#{taskDataUrl}';
