@@ -23,7 +23,6 @@ logger = logging.getLogger(__name__)
 intents = discord.Intents.default()
 intents.message_content = True
 intents.members = True
-id = 0
 
 client=commands.Bot(command_prefix="!", intents=intents)
 
@@ -35,13 +34,12 @@ def handle_thread_exception(args):
     os._exit(1)  # Immediately exits the process with a non-zero code
 
 #Send ping to sauce to approve or deny account
-async def post_data(status, interaction, view):
-    global id
+async def post_data(task_id, status, interaction, view):
     async with aiohttp.ClientSession() as session:
         try:
             async with session.post(
                 f"{os.getenv('SAUCE_URL', 'http://sauce:7567').rstrip('/')}/admin/discord",
-                json={'id': id, 'reject': status},
+                json={'id': task_id, 'reject': status},
                 headers={'Authorization': f"Bearer {os.getenv('DISCORD_AGENT_TOKEN', '')}"},
             ) as resp:
                 if resp.status // 100 == 2:  # Any 2xx success code
@@ -67,18 +65,21 @@ async def post_data(status, interaction, view):
 
 #Buttons for discord message
 class Buttons(discord.ui.View):
-    def __init__(self, *, timeout=None):
+    # each message gets its own view holding the ID of the task it was created for, so clicking a
+    # button on an older message acts on that message's task rather than the most recent one
+    def __init__(self, task_id, *, timeout=None):
         super().__init__(timeout=timeout)
-    
+        self.task_id = task_id
+
     @discord.ui.button(label="Accept", style=discord.ButtonStyle.green)
     async def accept_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         await interaction.response.defer()
-        await post_data("false", interaction, self)
+        await post_data(self.task_id, "false", interaction, self)
 
     @discord.ui.button(label="Reject", style=discord.ButtonStyle.red)
     async def reject_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         await interaction.response.defer()
-        await post_data("true", interaction, self)
+        await post_data(self.task_id, "true", interaction, self)
 
 
 # ---- RabbitMQ Consumer Thread ----
@@ -108,7 +109,6 @@ def rabbitmq_consumer(loop):
 @tasks.loop(seconds=0.5)
 async def discord_rabbit_listener():
     global message_queue
-    global id
     channel_id = os.getenv("CHANNEL_ID")
     channel = client.get_channel(int(channel_id))
     if channel is None:
@@ -123,7 +123,7 @@ async def discord_rabbit_listener():
             logger.error("Invalid message received from RabbitMQ")
             continue
 
-        id = message.get("id")
+        task_id = message.get("id")
         embed = discord.Embed(title="Account Request", color=0x31425E)
         embed.add_field(name="id", value=message.get("id"), inline=False)
         embed.add_field(name="Username:", value=message.get("username"), inline=False)
@@ -131,7 +131,7 @@ async def discord_rabbit_listener():
         embed.add_field(name="Name:", value=message.get("name"), inline=False)
         embed.add_field(name="ClassYear:", value=message.get("classYear"), inline=False)
 
-        view = Buttons()
+        view = Buttons(task_id)
         view.add_item(discord.ui.Button(label="Review Online", style=discord.ButtonStyle.link, url=message.get("url")))
 
         await channel.send(view=view, embed=embed)
