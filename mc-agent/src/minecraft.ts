@@ -21,8 +21,15 @@ const doWhitelist = async (
 
   const data = await getMinecraftUser(mcUuid);
 
-  logger.info(`Starting: ${op} account ${data.username} to/from whitelist`);
+  // usernames are passed to the server console, so make sure the API gave us a real one
+  if (data && !/^[A-Za-z0-9_]{1,16}$/.test(data.username)) {
+    logger.warn(`Minecraft API returned an invalid username for ${mcUuid}`);
+    res.sendStatus(502);
+    return;
+  }
+
   if (data) {
+    logger.info(`Starting: ${op} account ${data.username} to/from whitelist`);
     try {
       const stdout = execFileSync(process.env.MINECRAFT_SERVER_EXEC_PATH, [
         'command',
