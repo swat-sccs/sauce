@@ -66,7 +66,7 @@ include include/sauce-common
           )
             input(type='hidden', name='_csrf', value=csrfToken())
             .row
-              .col-12
+              .col-12.validate-me
                 label.form-label.visually-hidden(for='email') New account email
                 input#email.form-control.form-control-md(
                   type='email',
@@ -75,6 +75,7 @@ include include/sauce-common
                   autocomplete='email',
                   required
                 )
+                .invalid-feedback Enter a valid email address.
             .row
               .col-auto.mt-3
                 //- TODO add a confirmation
@@ -231,7 +232,7 @@ include include/sauce-common
           )
             input(type='hidden', name='_csrf', value=csrfToken())
             .row
-              .col-12
+              .col-12.validate-me
                 label.form-label.visually-hidden(for='sshKeys') Public key to add
                 input#sshKeys.form-control.form-control-md(
                   type='text',
@@ -241,6 +242,7 @@ include include/sauce-common
                   spellcheck='false',
                   required
                 )
+                .invalid-feedback Paste a public key, e.g. the contents of ~/.ssh/id_ed25519.pub.
             .row
               .col-auto.mt-3
                 //- TODO add a confirmation
