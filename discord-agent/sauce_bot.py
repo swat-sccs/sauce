@@ -40,8 +40,9 @@ async def post_data(status, interaction, view):
     async with aiohttp.ClientSession() as session:
         try:
             async with session.post(
-                'http://sauce:7567/admin/discord',
-                json={'id': id, 'reject': status}
+                f"{os.getenv('SAUCE_URL', 'http://sauce:7567').rstrip('/')}/admin/discord",
+                json={'id': id, 'reject': status},
+                headers={'Authorization': f"Bearer {os.getenv('DISCORD_AGENT_TOKEN', '')}"},
             ) as resp:
                 if resp.status // 100 == 2:  # Any 2xx success code
                     for child in view.children:

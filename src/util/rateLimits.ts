@@ -31,8 +31,10 @@ const postRateLimiter = new RateLimiterMemory({
 
 export const limitRequestRate: RequestHandler = catchErrors(async (req, res, next) => {
   try {
-    // don't ratelimit login because it breaks integration tests and it has its own ratelimiters
-    if (req.path !== '/login') {
+    // don't ratelimit login because it breaks integration tests and it has its own ratelimiters;
+    // the Discord agent endpoint is authenticated with a shared secret and is called by a single
+    // internal service, so the per-IP POST limit would just block legitimate approvals
+    if (req.path !== '/login' && req.path !== '/admin/discord') {
       const limiter = req.method == 'GET' ? requestRateLimiter : postRateLimiter;
       const limiterRes = await limiter.consume(req.ip);
       setRateLimitHeaders(limiterRes, res);

@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from 'crypto';
 import { Handler } from 'express';
 import ldapEscape from 'ldap-escape';
 
@@ -38,6 +39,31 @@ export const isAdmin: Handler = async (req: any, res, next) => {
   } catch (err) {
     next(err);
   }
+};
+
+// Authenticates requests from the Discord agent (sauce_bot), which approves/rejects tasks on behalf
+// of staff. The agent must present `Authorization: Bearer <DISCORD_AGENT_TOKEN>`. If the token is
+// not configured on this server, the endpoint is disabled entirely.
+export const isDiscordAgent: Handler = (req, res, next) => {
+  const expected = process.env.DISCORD_AGENT_TOKEN;
+  if (!expected) {
+    logger.warn('Discord agent request rejected: DISCORD_AGENT_TOKEN is not configured');
+    return res.sendStatus(503);
+  }
+
+  const header = req.get('authorization') || '';
+  const provided = header.startsWith('Bearer ') ? header.slice('Bearer '.length) : '';
+
+  // hash both sides so the comparison is constant-time regardless of length
+  const providedHash = createHash('sha256').update(provided).digest();
+  const expectedHash = createHash('sha256').update(expected).digest();
+
+  if (!provided || !timingSafeEqual(providedHash, expectedHash)) {
+    logger.warn(`Discord agent request with invalid token from ${req.ip}`);
+    return res.sendStatus(401);
+  }
+
+  return next();
 };
 
 export const getUserInfo = async (uid: string): Promise<Express.User | false> => {

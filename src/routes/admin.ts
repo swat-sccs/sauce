@@ -7,10 +7,9 @@ import * as controller from '../controllers/adminController';
 import * as dtUserSearchController from '../controllers/dtUserSearchController';
 import { HttpException } from '../error/httpException';
 import { catchErrors } from '../util/asyncCatch';
-import { isAdmin } from '../util/authUtils';
+import { isAdmin, isDiscordAgent } from '../util/authUtils';
 import { logger } from '../util/logging';
 import { groupParamsByKey } from '../util/paramUtils';
-
 
 const router = Router(); // eslint-disable-line new-cap
 
@@ -65,33 +64,22 @@ router.get(
   }),
 );
 
-
 router.post(
   '/discord',
+  isDiscordAgent,
   catchErrors(async (req: any, res, next) => {
     const { error, value } = jf.validateAsClass(req.body, controller.AdminModifyTaskReq);
 
     if (error) {
-      throw new HttpException(400, { message: `Invalid request: ${error.message}` });
-    }
-  
-    const params = groupParamsByKey(new URLSearchParams(value.query));
-    const { error: pageErr, value: pageReq } = jf.validateAsClass(
-      params,
-      controller.AdminSearchReq,
-    );
-
-    if (pageErr) {
-      throw new HttpException(400, { message: `Invalid value for query: ${pageErr.message}` });
+      return res.status(400).send(`Invalid request: ${error.message}`);
     }
 
     const status = await controller.modifyTask(value);
-    if( status =="executed" || status =="rejected"){
-      return res.sendStatus(200);
-    }if( status =="failed"){
-      return res.sendStatus(400);
-    }
-    
+    logger.info(
+      `Discord agent ${value.reject ? 'rejected' : 'approved'} task ${value.id}: ${status}`,
+    );
+
+    return res.sendStatus(status === 'failed' ? 400 : 200);
   }),
 );
 
