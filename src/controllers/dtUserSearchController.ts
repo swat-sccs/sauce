@@ -5,6 +5,8 @@ import { ldapClient } from '../integration/ldap';
 import { searchAsyncMultiple } from '../util/ldapUtils';
 import { logger } from '../util/logging';
 
+export const SEARCHABLE_ATTRIBUTES = ['uid', 'cn', 'swatmail', 'email'];
+
 /**
  */
 export class DtSearch {
@@ -50,9 +52,11 @@ export class DtOrder {
  */
 export class DtColumn {
   /**
-   * Column's data source, as defined by `columns.data` option client-side.
+   * Column's data source, as defined by `columns.data` option client-side. This is used as an LDAP
+   * attribute name, so only a fixed set of non-sensitive attributes is allowed (the shared LDAP
+   * client may be bound as the admin DN, which can read e.g. `userPassword`).
    */
-  @jf.string().optional()
+  @jf.string().valid(SEARCHABLE_ATTRIBUTES).optional()
   data?: string;
 
   /**
@@ -222,7 +226,10 @@ export const processUserSearch = async (request: DtServerRequest): Promise<DtSer
   results.sort((a, b) => {
     for (let i = 0; i < request.order.length; i++) {
       const element = request.order[i];
-      const key = request.columns[element.column].data;
+      const key = request.columns[element.column]?.data;
+      if (!key) {
+        continue;
+      }
       const aVal = a[key];
       const bVal = b[key];
 
@@ -232,6 +239,7 @@ export const processUserSearch = async (request: DtServerRequest): Promise<DtSer
         return element.dir == 'asc' ? result : -result;
       }
     }
+    return 0;
   });
 
   const pagedResults =
