@@ -8,7 +8,7 @@
     "build": "cd src && tsc"
   },
   "dependencies": {
-    "argon2": "^0.31.2",
+    "argon2": "^0.45.2",
     "axios": "^1.6.7",
     "dotenv": "^16.4.1",
     "express": "^4.18.2",
