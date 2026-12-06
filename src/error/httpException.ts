@@ -2,6 +2,14 @@ import { getReasonPhrase } from 'http-status-codes';
 
 import { logger } from '../util/logging';
 
+const escapeHtml = (text: string): string =>
+  text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
 interface HttpExceptionOptions {
   /**
    * A title for the error page. Defaults to the status code and corresponding HTTP reason phrase
@@ -15,7 +23,8 @@ interface HttpExceptionOptions {
   message?: string;
   /**
    * A friendly message. May be rendered on the error page, depending on the error type (see
-   * `/views/error.pug`). Defaults to the value of `message` or to the empty string.
+   * `/views/error.pug`). This is rendered as raw HTML, so it must never contain unescaped user
+   * input. Defaults to the HTML-escaped value of `message` or to the empty string.
    */
   friendlyMessage?: string;
   /**
@@ -48,7 +57,9 @@ export class HttpException extends Error {
   constructor(status: number, options: HttpExceptionOptions = {}) {
     super(options.message ?? '');
     this.status = status;
-    this.friendlyMessage = options.friendlyMessage ?? options.message ?? '';
+    // `message` often includes user input (e.g. validation errors echo the submitted value), so
+    // escape it before it can be rendered as HTML
+    this.friendlyMessage = options.friendlyMessage ?? escapeHtml(options.message ?? '');
     this.msg = options.message ?? '';
     try {
       this.title = options.title ?? `${status} ${getReasonPhrase(status)}`;

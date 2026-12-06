@@ -27,14 +27,14 @@ html(lang='en')
               | about the problem. If you have any questions, email us
               | at&nbsp;#[a(href='mailto:staff@sccs.swarthmore.edu') staff@sccs.swarthmore.edu].
           when 404
-            if msg
-              - var loc = `at <code>${msg}</code>`;
-            else
-              - var loc = 'here';
             p
-              | There's no page !{ loc }. If you got here from clicking a link on an
-              | SCCS website, please let us know at
-              |                  #[a(href='mailto:staff@sccs.swarthmore.edu') staff@sccs.swarthmore.edu].
+              if msg
+                | There's no page at #[code= msg].
+              else
+                | There's no page here.
+              |
+              | If you got here from clicking a link on an SCCS website, please let us know at
+              | #[a(href='mailto:staff@sccs.swarthmore.edu') staff@sccs.swarthmore.edu].
           when 403
             if friendlyMessage
               p !{ friendlyMessage }
