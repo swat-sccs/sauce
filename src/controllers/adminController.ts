@@ -99,6 +99,11 @@ const runTask = async (req: AdminModifyTaskReq): Promise<TaskResult> => {
       return 'failed';
     }
 
+    if (task.data.error) {
+      // left over from an earlier failed attempt
+      delete task.data.error;
+      task.markModified('data');
+    }
     task.actionTimestamp = new Date();
     task.status = 'executed';
 

@@ -14,6 +14,13 @@ webdir="/srv/users/$class/$user/"
 dyndir="/srv/users-dyn/$class/$user/"
 spool="/home/var/spool/mail/$user"
 
+# This script can run again after a failed attempt. Giving the home directory to the user is the last
+# step, so if that is done there is nothing left to do. Never write to it as root after that point.
+if [ "$(stat -c %U "$homedir" 2>/dev/null)" = "$user" ]; then
+  echo "$homedir is already set up"
+  exit 0
+fi
+
 ensurenew() {
   if [ -d $1 ]; then
     echoerr "WARNING: $1 already exists"
@@ -35,24 +42,25 @@ touch $spool
 
 echo "Creating mail symlinks"
 
-ln -s $spool "$homedir/.mail"
-ln -s "$homedir/.mail" "$homedir/.mailbox"
-ln -s $webdir "$homedir/web-docs"
-ln -s $dyndir "$homedir/web-dynamic"
+ln -sfn $spool "$homedir/.mail"
+ln -sfn "$homedir/.mail" "$homedir/.mailbox"
+ln -sfn $webdir "$homedir/web-docs"
+ln -sfn $dyndir "$homedir/web-dynamic"
 
 echo "Copying in skel"
 
 cp -r $skeldir/* $homedir
 
 echo "Setting permissions"
-chown -R "$user:users" $homedir
 chown "$user:users" $webdir
 chown "$user:users" $dyndir
-
-chmod -R 0700 $homedir
 
 chmod 660 $spool
 chown "$user:mail" $spool
 
 echo "Updating Postfix"
 /usr/sbin/postfix reload
+
+echo "Handing over the home directory"
+chmod -R 0700 $homedir
+chown -R "$user:users" $homedir
