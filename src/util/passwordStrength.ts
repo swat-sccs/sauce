@@ -1,8 +1,8 @@
-import { zxcvbn } from '@zxcvbn-ts/core';
+import { zxcvbn, zxcvbnOptions } from '@zxcvbn-ts/core';
 import zxcvbnCommonPackage from '@zxcvbn-ts/language-common';
 import zxcvbnEnPackage from '@zxcvbn-ts/language-en';
 
-const options = {
+zxcvbnOptions.setOptions({
   translations: zxcvbnEnPackage.translations,
   graphs: zxcvbnCommonPackage.adjacencyGraphs,
   dictionary: {
@@ -10,6 +10,6 @@ const options = {
     ...zxcvbnEnPackage.dictionary,
     userInputs: ['sccs', 'swarthmore', 'correcthorsebatterystaple'],
   },
-};
+});
 
 export const testPassword = async (password: string) => zxcvbn(password);
