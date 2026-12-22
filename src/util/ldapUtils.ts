@@ -17,7 +17,7 @@ export const searchAsync = async (
       let found = false;
       if (err) {
         logger.error(`LDAP search error: ${err}`);
-        reject(err);
+        return reject(err);
       }
       res.on('error', (err) => {
         logger.error(`LDAP search error: ${err}`);
@@ -54,7 +54,7 @@ export const searchAsyncMultiple = async (
       (err, res) => {
         if (err) {
           logger.error(`LDAP search error: ${err}`);
-          reject(err);
+          return reject(err);
         }
         res.on('error', (err) => {
           logger.error(`LDAP search error: ${err}`);
