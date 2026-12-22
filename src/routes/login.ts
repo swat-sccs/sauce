@@ -66,7 +66,8 @@ loginRouter.post(
       try {
         const urlObj = new URL(req.body.next, process.env.EXTERNAL_ADDRESS);
         if (urlObj.origin === process.env.EXTERNAL_ADDRESS) {
-          nextUrl = urlObj.pathname;
+          // a path starting with '//' would be read as another host
+          nextUrl = urlObj.pathname.replace(/^\/+/, '/');
           logger.debug(`Redirecting to ${nextUrl}`);
         } else {
           logger.warn(
