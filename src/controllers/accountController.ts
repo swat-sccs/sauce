@@ -17,6 +17,7 @@ import { logger } from '../util/logging';
 import { uuidv4 } from '../util/uuid';
 import { ARGON2_OPTIONS, createPasswordResetRequest } from '../util/passwordReset';
 import { testPassword } from '../util/passwordStrength';
+import { endSessions } from '../util/sessions';
 import amqp from 'amqplib';
 
 export const VALID_CLASSES = ['27', '28', '29', '30','faculty', 'staff'];
@@ -257,6 +258,9 @@ export const doPasswordReset = async (params: PasswordResetRequestParams) => {
 
   // invalidate this link and any other outstanding reset links for the account
   await PasswordResetRequestModel.deleteMany({ user: resetRequest.user });
+
+  // whoever knew the old password must not stay logged in
+  await endSessions(resetRequest.user);
 
   // spin off an async function here to do the slow stuff
   (async () => {
