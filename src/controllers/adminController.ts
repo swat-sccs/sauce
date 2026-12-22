@@ -47,9 +47,19 @@ export const searchTasks = async (query: AdminSearchReq): Promise<Task[]> => {
   return results;
 };
 
-export const modifyTask = async (
-  req: AdminModifyTaskReq,
-): Promise<'failed' | 'rejected' | 'executed'> => {
+type TaskResult = 'failed' | 'rejected' | 'executed';
+
+// Tasks run one at a time. Approvals can arrive together from the website and Discord, and running
+// them in parallel could execute a task twice or give two new accounts the same UID.
+let lastTask: Promise<unknown> = Promise.resolve();
+
+export const modifyTask = (req: AdminModifyTaskReq): Promise<TaskResult> => {
+  const result = lastTask.then(() => runTask(req));
+  lastTask = result.catch(() => undefined);
+  return result;
+};
+
+const runTask = async (req: AdminModifyTaskReq): Promise<TaskResult> => {
   logger.debug(`${req.reject ? 'Rejecting' : 'Accepting'} task ${req.id}`);
 
   const task = await TaskModel.findById(req.id).exec();

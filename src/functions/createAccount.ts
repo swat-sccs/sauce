@@ -29,7 +29,7 @@ const isCreateAccountData = (data: any): data is CreateAccountData => {
   );
 };
 
-// TODO blocking/locks for this?
+// Must not run concurrently: the new UID is the highest existing one plus 1. See modifyTask.
 export const createAccount = async (data: any) => {
   if (isCreateAccountData(data)) {
     logger.info(`Creating account for ${data.username}`);

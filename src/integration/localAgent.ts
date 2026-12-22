@@ -3,8 +3,12 @@ import axios from 'axios';
 import { EmailForwardingConfig, SSHConfig } from '../controllers/accountController';
 import { CreateAccountData } from '../functions/createAccount';
 
+// tasks run one at a time, so an agent that never answers must not block the others
+const AGENT_TIMEOUT_MS = 30000;
+
 const userAgent = axios.create({
   baseURL: process.env.USER_AGENT_URL,
+  timeout: AGENT_TIMEOUT_MS,
   headers: {
     Authorization: `Bearer ${process.env.LOCAL_AGENT_TOKEN}`,
   },
@@ -12,6 +16,7 @@ const userAgent = axios.create({
 
 const mcAgent = axios.create({
   baseURL: process.env.MC_AGENT_URL,
+  timeout: AGENT_TIMEOUT_MS,
   headers: {
     Authorization: `Bearer ${process.env.LOCAL_AGENT_TOKEN}`,
   },
