@@ -16,6 +16,9 @@ const applyAccountChange = async (change: Promise<void>, what: string): Promise<
   try {
     await change;
   } catch (err) {
+    // the change was refused for a reason the user should see
+    if (err instanceof HttpException) throw err;
+
     logger.error(`Error updating ${what}`, err);
     throw new HttpException(502, {
       message: `Error updating ${what}`,

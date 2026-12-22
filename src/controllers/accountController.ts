@@ -12,7 +12,7 @@ import { modifyForwardFile, modifySSHFile } from '../integration/localAgent';
 import { PasswordResetRequest, PasswordResetRequestModel, TaskModel } from '../integration/models';
 import { generateEmail } from '../util/emailTemplates';
 import { sendTaskNotification } from '../util/emailUtils';
-import { modifyLdap, searchAsync, searchAsyncUid } from '../util/ldapUtils';
+import { modifyLdap, searchAsync, searchAsyncMultiple, searchAsyncUid } from '../util/ldapUtils';
 import { logger } from '../util/logging';
 import { uuidv4 } from '../util/uuid';
 import { ARGON2_OPTIONS, createPasswordResetRequest } from '../util/passwordReset';
@@ -378,6 +378,19 @@ export class EmailChangeConfig {
 
 export const configureEmailChange = async (user: any, config: EmailChangeConfig): Promise<void> => {
   logger.debug(`Updating email attribute for ${user.uid} to ${JSON.stringify(config)}`);
+
+  // password resets look accounts up by email, so an address must belong to one account only
+  const otherAccounts = await searchAsyncMultiple(
+    ldapClient,
+    ldapEscape.filter`(&(|(email=${config.email})(swatmail=${config.email}))(!(uid=${user.uid})))`,
+    ['uid'],
+  );
+  if (otherAccounts.length > 0) {
+    throw new HttpException(400, {
+      message: `Email ${config.email} is already associated with another account`,
+      friendlyMessage: 'That email address is already associated with another account.',
+    });
+  }
 
   const ldapEntry = await searchAsyncUid(ldapClient, user.uid);
 
