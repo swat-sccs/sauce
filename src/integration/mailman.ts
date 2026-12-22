@@ -4,6 +4,7 @@ import { logger } from '../util/logging';
 
 const api = axios.create({
   baseURL: process.env.MAILMAN_URL,
+  timeout: 30000,
   auth: {
     username: process.env.MAILMAN_USER,
     password: process.env.MAILMAN_PW,
