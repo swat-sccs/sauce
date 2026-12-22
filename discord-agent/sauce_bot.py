@@ -105,6 +105,25 @@ def rabbitmq_consumer(loop):
         logger.exception("RabbitMQ connection failed")
         raise
 
+# Discord rejects the whole message if an embed field is longer than this
+MAX_FIELD_LENGTH = 1024
+
+async def post_request(channel, message):
+    embed = discord.Embed(title="Account Request", color=0x31425E)
+    for label, key in [
+        ("id", "id"),
+        ("Username:", "username"),
+        ("Email:", "email"),
+        ("Name:", "name"),
+        ("ClassYear:", "classYear"),
+    ]:
+        embed.add_field(name=label, value=str(message.get(key))[:MAX_FIELD_LENGTH], inline=False)
+
+    view = Buttons(message.get("id"))
+    view.add_item(discord.ui.Button(label="Review Online", style=discord.ButtonStyle.link, url=message.get("url")))
+
+    await channel.send(view=view, embed=embed)
+
 ## Discord bot main loop, checks for new items in the queue, and handles them accordingly
 @tasks.loop(seconds=0.5)
 async def discord_rabbit_listener():
@@ -118,26 +137,11 @@ async def discord_rabbit_listener():
     while not message_queue.empty():
         raw_msg = await message_queue.get()
         try:
-            message = json.loads(raw_msg)
-        except json.JSONDecodeError:
-            logger.error("Invalid message received from RabbitMQ")
-            continue
+            await post_request(channel, json.loads(raw_msg))
+        except Exception:
+            # an uncaught error would stop this loop for good; staff still get the request by email
+            logger.exception("Could not post an account request to Discord")
 
-        task_id = message.get("id")
-        embed = discord.Embed(title="Account Request", color=0x31425E)
-        embed.add_field(name="id", value=message.get("id"), inline=False)
-        embed.add_field(name="Username:", value=message.get("username"), inline=False)
-        embed.add_field(name="Email:", value=message.get("email"), inline=False)
-        embed.add_field(name="Name:", value=message.get("name"), inline=False)
-        embed.add_field(name="ClassYear:", value=message.get("classYear"), inline=False)
-
-        view = Buttons(task_id)
-        view.add_item(discord.ui.Button(label="Review Online", style=discord.ButtonStyle.link, url=message.get("url")))
-
-        await channel.send(view=view, embed=embed)
-   
-
-    
 
 # ---- Discord Bot Events ----
 @client.event
