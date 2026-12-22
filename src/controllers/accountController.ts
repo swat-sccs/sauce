@@ -17,6 +17,7 @@ import { logger } from '../util/logging';
 import { uuidv4 } from '../util/uuid';
 import { ARGON2_OPTIONS, createPasswordResetRequest } from '../util/passwordReset';
 import { testPassword } from '../util/passwordStrength';
+import { isReservedUsername } from '../util/reservedUsernames';
 import { endSessions } from '../util/sessions';
 import amqp from 'amqplib';
 
@@ -309,6 +310,11 @@ export const doPasswordReset = async (params: PasswordResetRequestParams) => {
 };
 
 export const isUsernameAvailable = async (username: string): Promise<boolean> => {
+  if (isReservedUsername(username)) {
+    logger.debug(`${username} is reserved`);
+    return false;
+  }
+
   const [inDatabase, inPending] = await Promise.all([
     searchAsyncUid(ldapClient, username),
     TaskModel.exists({ operation: 'createAccount', 'data.username': username, status: 'pending' }),
