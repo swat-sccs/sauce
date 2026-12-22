@@ -25,11 +25,12 @@ export const mailTransporter = new Promise<Transporter>((resolve, reject) => {
     transport.verify((err, success) => {
       if (err) {
         logger.error('SMTP server error', err);
-        reject(err);
       } else {
         logger.info('SMTP server initialized');
-        resolve(transport);
       }
     });
+
+    // the transport connects again for every message, so it is usable even if this check failed
+    resolve(transport);
   });
 });
