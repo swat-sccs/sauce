@@ -14,6 +14,19 @@ webdir="/srv/users/$class/$user/"
 dyndir="/srv/users-dyn/$class/$user/"
 spool="/home/var/spool/mail/$user"
 
+# The account was only just added to LDAP, and this host can take a while to see it. Wait before
+# looking at any files, because until then their owner shows up as unknown.
+timeout=300
+elapsed=0
+until id "$user" &>/dev/null; do
+  if [ $elapsed -ge $timeout ]; then
+    echoerr "ERROR: user $user was not found after $timeout seconds"
+    exit 1
+  fi
+  sleep 2
+  elapsed=$((elapsed + 2))
+done
+
 # This script can run again after a failed attempt. Giving the home directory to the user is the last
 # step, so if that is done there is nothing left to do. Never write to it as root after that point.
 if [ "$(stat -c %U "$homedir" 2>/dev/null)" = "$user" ]; then

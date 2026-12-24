@@ -67,9 +67,14 @@ Besides `docker-compose.override.yml`, the Discord agent and RabbitMQ read `disc
 values given to the `sauce` service.
 
 `bin/deploy.sh` does not update the agents, which run on the hosts that `USER_AGENT_URL` and
-`MC_AGENT_URL` point to. If a release changes `user-agent/` or `mc-agent/`, update the checkout there
-first. Then run `npm install` and `npm run build` in the agent's folder and restart its service. A
-change to `user-agent/createNewUser.sh` alone needs no build or restart.
+`MC_AGENT_URL` point to. If a release changes `user-agent/` or `mc-agent/`, update them there first:
+
+1. Run `git diff` in the checkout. Bring changes that were made on the host into this repository
+   before you replace them.
+2. Update the checkout, then run `npm ci` and `npm run build` in the agent's folder.
+3. Restart the agent's service.
+
+A change to `user-agent/createNewUser.sh` alone needs no build or restart.
 
 If SAUCE sits behind a reverse proxy or the swarm ingress, set `TRUST_PROXY` so rate limiting sees
 real client IPs instead of the proxy's address.

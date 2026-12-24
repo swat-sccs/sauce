@@ -5,7 +5,8 @@ import { CreateAccountData } from '../functions/createAccount';
 
 // tasks run one at a time, so an agent that never answers must not block the others
 const AGENT_TIMEOUT_MS = 30000;
-const NEW_USER_TIMEOUT_MS = 120000;
+// createNewUser.sh waits up to five minutes until its host sees the new LDAP account
+const NEW_USER_TIMEOUT_MS = 360000;
 
 const userAgent = axios.create({
   baseURL: process.env.USER_AGENT_URL,
@@ -24,7 +25,6 @@ const mcAgent = axios.create({
 });
 
 export const createLocalUser = async (user: CreateAccountData) => {
-  // copies files and changes their owner over the network, which can be slow
   await userAgent.post(`/newUser/${user.classYear}/${user.username}`, undefined, {
     timeout: NEW_USER_TIMEOUT_MS,
   });
