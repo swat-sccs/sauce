@@ -183,7 +183,7 @@ export class PasswordResetCredentials {
 /**
  */
 export class PasswordResetRequestParams extends PasswordResetCredentials {
-  // we'll properly validate it later; the length cap keeps zxcvbn/argon2 from chewing on huge input
+  // we'll properly validate it later; the length cap keeps argon2 from chewing on huge input
   @jf.string().max(256).required()
   password: string;
 }
@@ -230,7 +230,7 @@ export const doPasswordReset = async (params: PasswordResetRequestParams) => {
   const resetRequest = await verifyPasswordReset(params);
 
   // now we check the password
-  const testResult = await testPassword(params.password);
+  const testResult = await testPassword(params.password, resetRequest.user);
   if (testResult.score < 2) {
     // this really shouldn't happen if they submitted something via the web form
     throw new HttpException(400, {
