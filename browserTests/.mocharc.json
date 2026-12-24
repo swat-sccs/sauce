@@ -1,5 +1,4 @@
 {
-  "extension": ["ts"],
-  "spec": "src/**/*.spec.ts",
-  "require": "ts-node/register"
+  "spec": "build/**/*.spec.js",
+  "timeout": 5000
 }
