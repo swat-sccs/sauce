@@ -83,7 +83,13 @@ const withAdminClient = async <T>(
   bindSecret: string,
   action: (client: ldap.Client) => Promise<T>,
 ): Promise<T> => {
-  const client = ldap.createClient({ url: process.env.LDAP_URL });
+  // Tasks run one at a time (see modifyTask), so a server that accepts the connection and never
+  // answers must not hold up every later one.
+  const client = ldap.createClient({
+    url: process.env.LDAP_URL,
+    timeout: 10000,
+    connectTimeout: 5000,
+  });
   client.on('error', (err) => {
     logger.error(`LDAP admin client error: ${err}`);
   });
