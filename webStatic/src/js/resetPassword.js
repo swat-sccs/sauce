@@ -15,6 +15,10 @@ const zxcvbnEnPackage = import(/* webpackChunkName: "zxcvbnEnPackage" */ '@zxcvb
 
 let zxcvbnOptionsInitialized = false;
 
+// Keep these settings the same as in src/util/passwordStrength.ts, which explains them.
+const CHECKED_LENGTH = 64;
+const MAX_LETTER_SWAPS = 10;
+
 const loadOptions = async () => {
   const zxcvbnCommon = await zxcvbnCommonPackage;
   const zxcvbnEn = await zxcvbnEnPackage;
@@ -23,10 +27,11 @@ const loadOptions = async () => {
     dictionary: {
       ...zxcvbnCommon.dictionary,
       ...zxcvbnEn.dictionary,
+      userInputs: ['sccs', 'swarthmore', 'correcthorsebatterystaple', window.username],
     },
     graphs: zxcvbnCommon.adjacencyGraphs,
     translations: zxcvbnEn.translations,
-    userInputs: [window.username, 'sccs', 'swarthmore', 'correcthorsebatterystaple'],
+    l33tMaxSubstitutions: MAX_LETTER_SWAPS,
   };
 
   zxcvbnOptions.setOptions(options);
@@ -50,7 +55,7 @@ async function checkPassword() {
     await loadOptions();
   }
 
-  const results = zxcvbn(passwordInput.value);
+  const results = zxcvbn(passwordInput.value.slice(0, CHECKED_LENGTH));
 
   const progress = results.score * 25;
   const crackTime = results.crackTimesDisplay.onlineNoThrottling10PerSecond;
