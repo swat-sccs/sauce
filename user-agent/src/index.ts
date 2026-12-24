@@ -21,11 +21,15 @@ app.use(express.raw({ type: 'text/plain' }));
 passport.use(
   'bearer',
   new BearerStrategy(async function (token, done) {
-    if (await argon2.verify(process.env.SECRET_HASH, token)) {
-      done(null, true);
-    } else {
-      done(null, false);
+    let valid: boolean;
+    try {
+      valid = await argon2.verify(process.env.SECRET_HASH, token);
+    } catch (err) {
+      // for example a missing or malformed SECRET_HASH; uncaught, this would stop the agent
+      logger.error(`Could not check the token: ${err}`);
+      return done(err);
     }
+    done(null, valid);
   }),
 );
 
