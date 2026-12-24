@@ -5,6 +5,7 @@ import { CreateAccountData } from '../functions/createAccount';
 
 // tasks run one at a time, so an agent that never answers must not block the others
 const AGENT_TIMEOUT_MS = 30000;
+const NEW_USER_TIMEOUT_MS = 120000;
 
 const userAgent = axios.create({
   baseURL: process.env.USER_AGENT_URL,
@@ -23,7 +24,10 @@ const mcAgent = axios.create({
 });
 
 export const createLocalUser = async (user: CreateAccountData) => {
-  await userAgent.post(`/newUser/${user.classYear}/${user.username}`);
+  // copies files and changes their owner over the network, which can be slow
+  await userAgent.post(`/newUser/${user.classYear}/${user.username}`, undefined, {
+    timeout: NEW_USER_TIMEOUT_MS,
+  });
 };
 
 export const modifyForwardFile = async (user: any, forward: EmailForwardingConfig) => {

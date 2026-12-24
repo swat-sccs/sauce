@@ -66,6 +66,11 @@ Besides `docker-compose.override.yml`, the Discord agent and RabbitMQ read `disc
 (see `discord-agent/.env.example`). The RabbitMQ credentials there must match the `RABBITMQ_*`
 values given to the `sauce` service.
 
+`bin/deploy.sh` does not update the agents, which run on the hosts that `USER_AGENT_URL` and
+`MC_AGENT_URL` point to. If a release changes `user-agent/` or `mc-agent/`, update the checkout there
+first. Then run `npm install` and `npm run build` in the agent's folder and restart its service. A
+change to `user-agent/createNewUser.sh` alone needs no build or restart.
+
 If SAUCE sits behind a reverse proxy or the swarm ingress, set `TRUST_PROXY` so rate limiting sees
 real client IPs instead of the proxy's address.
 
