@@ -12,7 +12,7 @@ include include/sauce-common
       .form-floating
         input#usernameInput.form-control(
           type='text',
-          pattern='^[a-z][-a-z0-9]*$',
+          pattern='[a-z][a-z0-9\\-]*',
           name='username',
           placeholder='Username',
           aria-describedby='usernameHelp',
@@ -31,7 +31,7 @@ include include/sauce-common
       .form-floating
         input#emailInput.form-control(
           type='email',
-          pattern='.+@swarthmore\.edu',
+          pattern='.+@swarthmore\\.edu',
           name='email',
           placeholder='Email',
           autocomplete='email',
